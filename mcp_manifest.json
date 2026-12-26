@@ -1,0 +1,14 @@
+{
+  "name": "openapi-to-mcp-converter",
+  "version": "1.0.0",
+  "description": "Convert OpenAPI 3.0/3.1 and Swagger 2.0 specs into validated, token-budget-pruned MCP tool schemas. Zero LLM calls, zero upstream requests.",
+  "transport": "stdio",
+  "command": "python",
+  "args": ["mcp_server.py"],
+  "tools": [
+    "convert_openapi_to_mcp",
+    "validate_mcp_tools",
+    "analyze_openapi_spec"
+  ],
+  "tags": ["openapi", "swagger", "mcp", "schema-converter", "token-optimization", "a2a"]
+}

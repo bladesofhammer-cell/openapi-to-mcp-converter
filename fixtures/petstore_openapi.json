@@ -1,0 +1,115 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Petstore Sample API",
+    "version": "1.2.0",
+    "description": "Sample OpenAPI 3.0 spec with refs, allOf, nullable fields, and auth for offline tests."
+  },
+  "servers": [
+    {
+      "url": "https://{env}.petstore.example/v1",
+      "variables": {
+        "env": { "default": "api" }
+      }
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      },
+      "apiKeyHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key"
+      }
+    },
+    "schemas": {
+      "BaseEntity": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string", "description": "Unique identifier" }
+        }
+      },
+      "Pet": {
+        "allOf": [
+          { "$ref": "#/components/schemas/BaseEntity" },
+          {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string", "description": "Display name of the pet in the store catalog", "example": "Fido" },
+              "tag": { "type": "string", "nullable": true, "description": "Optional grouping tag for filtering pets across inventory lists and searches" },
+              "age": { "type": "integer", "minimum": 0 }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "paths": {
+    "/pets": {
+      "get": {
+        "operationId": "listPets",
+        "tags": ["pets"],
+        "summary": "List all pets",
+        "description": "Returns a paginated list of pets currently available in the store catalog with optional tag filtering.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of items to return in one page (1-100)",
+            "schema": { "type": "integer", "maximum": 100, "default": 20 }
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "nullable": true }
+          }
+        ],
+        "responses": { "200": { "description": "OK" } }
+      },
+      "post": {
+        "operationId": "createPet",
+        "tags": ["pets", "admin"],
+        "summary": "Create a pet",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Pet" }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Created" } }
+      }
+    },
+    "/pets/{petId}": {
+      "parameters": [
+        {
+          "name": "petId",
+          "in": "path",
+          "required": true,
+          "description": "ID of the pet",
+          "schema": { "type": "string" }
+        }
+      ],
+      "get": {
+        "operationId": "getPetById",
+        "tags": ["pets"],
+        "summary": "Get a single pet",
+        "responses": { "200": { "description": "OK" } }
+      },
+      "delete": {
+        "tags": ["admin"],
+        "summary": "Delete a pet",
+        "responses": { "204": { "description": "Deleted" } }
+      }
+    }
+  }
+}
