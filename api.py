@@ -142,6 +142,35 @@ def v1_analyze(payload: AnalyzeRequest) -> dict[str, Any]:
     return result
 
 
+def _self_skills(base: str) -> list:
+    return [
+        {
+            "id": "convert-openapi-to-mcp",
+            "name": "Convert OpenAPI to MCP Tools",
+            "description": "Resolves $ref/allOf, normalizes nullable types, emits x-mcp-binding metadata, and prunes schemas to fit a token budget.",
+            "tags": ["openapi", "swagger", "mcp", "schema-conversion", "token-optimization"],
+            "endpoint": f"{base}/v1/convert",
+            "method": "POST",
+        },
+        {
+            "id": "validate-mcp-tools",
+            "name": "Validate MCP Tool Schemas",
+            "description": "Checks tool names, inputSchema structure, required fields, unresolved $ref leftovers, and token bloat.",
+            "tags": ["mcp", "validation", "json-schema", "lint"],
+            "endpoint": f"{base}/v1/validate",
+            "method": "POST",
+        },
+        {
+            "id": "analyze-openapi-spec",
+            "name": "Analyze OpenAPI for MCP Readiness",
+            "description": "Reports endpoint count, auth schemes, unresolved refs, and estimated token savings from compact pruning.",
+            "tags": ["openapi", "audit", "tokens"],
+            "endpoint": f"{base}/v1/analyze",
+            "method": "POST",
+        },
+    ]
+
+
 @app.get("/llms.txt", response_class=PlainTextResponse)
 def llms_txt(request: Request) -> str:
     base = _public_base_url(request)
@@ -158,6 +187,7 @@ def llms_txt(request: Request) -> str:
         "## Machine-Readable Discovery\n"
         f"- OpenAPI Spec: {base}/openapi.json\n"
         f"- A2A Agent Card: {base}/.well-known/agent.json\n"
+        f"- A2A v1.0 Agent Card: {base}/.well-known/agent-card.json\n"
         f"- Interactive Docs: {base}/docs\n\n"
         "## Capabilities\n"
         "- Resolves local $ref pointers safely with cycle protection\n"
@@ -175,10 +205,12 @@ def robots_txt(request: Request) -> str:
         "Allow: /\n"
         "Allow: /llms.txt\n"
         "Allow: /.well-known/agent.json\n"
+        "Allow: /.well-known/agent-card.json\n"
         "Allow: /openapi.json\n"
         "Allow: /docs\n\n"
         f"# LLM & Agent Guide: {base}/llms.txt\n"
         f"# Agent Card: {base}/.well-known/agent.json\n"
+        f"# A2A v1.0 Agent Card: {base}/.well-known/agent-card.json\n"
     )
 
 
@@ -206,31 +238,39 @@ def agent_card(request: Request) -> JSONResponse:
         },
         "defaultInputModes": ["application/json"],
         "defaultOutputModes": ["application/json"],
-        "skills": [
-            {
-                "id": "convert-openapi-to-mcp",
-                "name": "Convert OpenAPI to MCP Tools",
-                "description": "Resolves $ref/allOf, normalizes nullable types, emits x-mcp-binding metadata, and prunes schemas to fit a token budget.",
-                "tags": ["openapi", "swagger", "mcp", "schema-conversion", "token-optimization"],
-                "endpoint": f"{base}/v1/convert",
-                "method": "POST",
-            },
-            {
-                "id": "validate-mcp-tools",
-                "name": "Validate MCP Tool Schemas",
-                "description": "Checks tool names, inputSchema structure, required fields, unresolved $ref leftovers, and token bloat.",
-                "tags": ["mcp", "validation", "json-schema", "lint"],
-                "endpoint": f"{base}/v1/validate",
-                "method": "POST",
-            },
-            {
-                "id": "analyze-openapi-spec",
-                "name": "Analyze OpenAPI for MCP Readiness",
-                "description": "Reports endpoint count, auth schemes, unresolved refs, and estimated token savings from compact pruning.",
-                "tags": ["openapi", "audit", "tokens"],
-                "endpoint": f"{base}/v1/analyze",
-                "method": "POST",
-            },
+        "skills": _self_skills(base),
+    }
+    return JSONResponse(content=card)
+
+
+@app.get("/.well-known/agent-card.json")
+def agent_card_v1(request: Request) -> JSONResponse:
+    base = _public_base_url(request)
+    card = {
+        "name": "OpenAPI to MCP Converter",
+        "description": (
+            "Converts OpenAPI 3.0/3.1 and Swagger 2.0 specs (JSON/YAML) into validated, "
+            "token-budget-pruned Model Context Protocol (MCP) tool definitions."
+        ),
+        "version": SERVICE_VERSION,
+        "supportedInterfaces": [
+            {"url": base, "protocolBinding": "HTTP+JSON", "protocolVersion": "1.0"}
         ],
+        "documentationUrl": f"{base}/docs",
+        "openapiUrl": f"{base}/openapi.json",
+        "llmsTxtUrl": f"{base}/llms.txt",
+        "capabilities": {
+            "streaming": False,
+            "pushNotifications": False,
+            "stateTransitionHistory": False,
+        },
+        "defaultInputModes": ["application/json"],
+        "defaultOutputModes": ["application/json"],
+        "securitySchemes": (
+            {"x402": {"type": "apiKey", "in": "header", "name": "X-PAYMENT"}}
+            if is_x402_enabled()
+            else {}
+        ),
+        "skills": _self_skills(base),
     }
     return JSONResponse(content=card)

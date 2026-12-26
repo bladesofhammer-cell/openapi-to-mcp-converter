@@ -34,6 +34,13 @@ class TestDiscoveryAndX402(unittest.TestCase):
             self.assertEqual(data["authentication"]["schemes"], ["x402"])
             self.assertEqual(len(data["skills"]), 3)
 
+            v1_card = self.client.get("/.well-known/agent-card.json")
+            self.assertEqual(v1_card.status_code, 200)
+            v1_data = v1_card.json()
+            self.assertEqual(v1_data["supportedInterfaces"][0]["protocolVersion"], "1.0")
+            self.assertEqual(len(v1_data["skills"]), 3)
+            self.assertIn("x402", v1_data["securitySchemes"])
+
             # Protected route must return 402 without token
             blocked = self.client.post("/v1/convert", json={"spec": self.petstore})
             self.assertEqual(blocked.status_code, 402)
@@ -46,6 +53,15 @@ class TestDiscoveryAndX402(unittest.TestCase):
                 headers={"X-PAYMENT": "secret-tok"},
             )
             self.assertEqual(allowed.status_code, 200)
+
+    def test_agent_card_v1_security_schemes_disabled(self) -> None:
+        with patch.dict(os.environ, {"X402_ENABLED": "false"}):
+            v1_card = self.client.get("/.well-known/agent-card.json")
+            self.assertEqual(v1_card.status_code, 200)
+            v1_data = v1_card.json()
+            self.assertEqual(v1_data["securitySchemes"], {})
+            self.assertEqual(v1_data["supportedInterfaces"][0]["protocolVersion"], "1.0")
+            self.assertEqual(len(v1_data["skills"]), 3)
 
 
 if __name__ == "__main__":

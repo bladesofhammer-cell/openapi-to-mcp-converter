@@ -27,6 +27,7 @@ PUBLIC_PATHS = {
     "/llms.txt",
     "/robots.txt",
     "/.well-known/agent.json",
+    "/.well-known/agent-card.json",
     "/docs/oauth2-redirect",
     "/favicon.ico",
 }

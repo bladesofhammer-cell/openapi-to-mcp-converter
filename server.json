@@ -1,0 +1,31 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.bladesofhammer-cell/openapi-to-mcp-converter",
+  "title": "OpenAPI to MCP Converter",
+  "description": "Convert OpenAPI 3.x and Swagger 2.0 specs into validated, token-budget-pruned MCP tool schemas.",
+  "version": "1.0.0",
+  "websiteUrl": "https://bladesofhammer-cell.github.io/",
+  "repository": {
+    "url": "https://github.com/bladesofhammer-cell/openapi-to-mcp-converter",
+    "source": "github",
+    "id": "1512062953"
+  },
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "transport": "stdio",
+      "entrypoint": "python mcp_server.py",
+      "restApiUrl": "https://openapi-to-mcp-converter.onrender.com",
+      "openapiUrl": "https://openapi-to-mcp-converter.onrender.com/openapi.json",
+      "llmsTxtUrl": "https://openapi-to-mcp-converter.onrender.com/llms.txt",
+      "agentCardUrl": "https://openapi-to-mcp-converter.onrender.com/.well-known/agent-card.json",
+      "rapidapiUrl": "https://rapidapi.com/bladesofhammercell/api/openapi-to-mcp-converter",
+      "glamaUrl": "https://glama.ai/mcp/servers/bladesofhammer-cell/openapi-to-mcp-converter",
+      "tools": [
+        "convert_openapi_to_mcp",
+        "validate_mcp_tools",
+        "analyze_openapi_spec"
+      ],
+      "distributionNote": "Run from source via stdio (`python mcp_server.py`) or call the hosted REST API. Add a PyPI/OCI package or /mcp Streamable HTTP endpoint before publishing to registry.modelcontextprotocol.io."
+    }
+  }
+}
