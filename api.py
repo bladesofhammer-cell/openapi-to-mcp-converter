@@ -274,3 +274,50 @@ def agent_card_v1(request: Request) -> JSONResponse:
         "skills": _self_skills(base),
     }
     return JSONResponse(content=card)
+
+
+# --- A2A v1.0 HTTP+JSON Binding ---
+from fastapi import Body
+from a2a_protocol import (
+    a2a_error_response,
+    build_a2a_message_response,
+    extract_a2a_input,
+    task_not_found_response,
+)
+
+
+@app.post("/message:send")
+def a2a_message_send(body: dict[str, Any] = Body(...)) -> Any:
+    """A2A v1.0 HTTP+JSON SendMessage endpoint backed by OpenAPI-to-MCP conversion/validation/analysis."""
+    try:
+        skill, data, _raw_text, context_id = extract_a2a_input(body)
+    except ValueError as exc:
+        return a2a_error_response(400, -32602, str(exc))
+
+    try:
+        if skill == "validate-mcp-tools" or ("tools" in data and "spec" not in data):
+            res = validate_mcp_tools(data.get("tools", data))
+            _track("/message:send")
+            _metrics["validations"] += 1
+            return build_a2a_message_response(res, f"Validated MCP tools (score={res.get('score')}).", context_id=context_id)
+        if skill == "analyze-openapi-spec":
+            if "spec" not in data:
+                return a2a_error_response(400, -32602, "analyze-openapi-spec requires 'spec'.")
+            res = analyze_openapi_spec(data["spec"], fmt=str(data.get("format", "auto")))
+            _track("/message:send")
+            _metrics["analyses"] += 1
+            return build_a2a_message_response(res, "Analyzed OpenAPI spec for MCP readiness.", context_id=context_id)
+        if "spec" in data:
+            res = convert_openapi_to_mcp(data["spec"], fmt=str(data.get("format", "auto")), options=data.get("options") or {})
+            _track("/message:send")
+            _metrics["conversions"] += 1
+            return build_a2a_message_response(res, f"Converted OpenAPI spec to {len(res.get('tools', []))} MCP tool(s).", context_id=context_id)
+        return a2a_error_response(400, -32602, "Provide 'spec' (convert/analyze) or 'tools' (validate).")
+    except ValueError as exc:
+        return a2a_error_response(400, -32602, str(exc))
+
+
+@app.get("/tasks/{task_id}")
+def a2a_get_task(task_id: str) -> Any:
+    """A2A v1.0 GetTask endpoint (stateless agent returns TaskNotFound -32001)."""
+    return task_not_found_response(task_id)
